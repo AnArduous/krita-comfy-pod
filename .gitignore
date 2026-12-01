@@ -1,0 +1,23 @@
+# This repository holds only the image recipe. Never commit models, pictures, prompts or keys.
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.tif
+*.tiff
+*.mp4
+*.webm
+*.json
+*.zip
+*.log
+*.env
+.env*
+*_token*
+*.pem
+id_*

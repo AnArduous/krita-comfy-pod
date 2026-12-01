@@ -20,8 +20,10 @@ ENV COMFY=/opt/comfyui-baked \
     KRITA_PLUGIN_VERSION=${KRITA_PLUGIN_VERSION}
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends aria2 \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends aria2 iproute2 \
+ && rm -rf /var/lib/apt/lists/* \
+ && { command -v python > /dev/null || ln -s "$(command -v python3)" /usr/local/bin/python; } \
+ && python --version
 
 # SSH: key login only. Ubuntu reads sshd_config.d first and the first value wins, so this overrides the base
 # image's "PasswordAuthentication yes".

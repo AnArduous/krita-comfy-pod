@@ -51,7 +51,13 @@ for spec in ${CIVITAI_FILES:-}; do
   name=${spec##*:}
   [ -s "$CK/$name" ] && log "checkpoint ok: $name ($(du -h "$CK/$name" | cut -f1))" || log "!! checkpoint missing: $name - see $L/civitai_${name%.*}.log"
 done
-ss -ltn 2>/dev/null | grep -q '0.0.0.0:8188' && log "!! something listens on 0.0.0.0:8188" || log "8188 is localhost-only"
+# Positive check: ComfyUI must be listening on 127.0.0.1:8188 and on nothing wider.
+LISTEN=$(ss -ltnH 2>/dev/null | awk '{print $4}' | grep ':8188$' | sort -u | tr '\n' ' ')
+case "$LISTEN" in
+  "127.0.0.1:8188 ") log "8188 is localhost-only" ;;
+  "")                log "!! nothing listens on 8188 (or ss is missing)" ;;
+  *)                 log "!! 8188 listens on: $LISTEN- expected 127.0.0.1 only" ;;
+esac
 df -h / | tail -n 1 | awk '{print "[krita-pod] disk: " $3 " used, " $4 " free"}' | tee -a "$L/startup.log"
 
 if [ -n "${RUNPOD_PUBLIC_IP:-}" ] && [ -n "${RUNPOD_TCP_PORT_22:-}" ]; then

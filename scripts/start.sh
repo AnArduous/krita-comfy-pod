@@ -2,7 +2,8 @@
 # Pod entrypoint (RunPod): SSH with key login only, optional JupyterLab, then services.sh (ComfyUI + downloads).
 # Stays running until the pod is stopped.
 set -u
-log() { echo "[krita-pod $(date +%T)] $*"; }
+mkdir -p /workspace/logs && : > /workspace/logs/startup.log      # fresh log each boot; services.sh appends to it
+log() { echo "[krita-pod $(date +%T)] $*" | tee -a /workspace/logs/startup.log; }
 
 # --- SSH: RunPod passes the account's public key in $PUBLIC_KEY. Passwords are switched off in the image. ---
 mkdir -p /root/.ssh /run/sshd && chmod 700 /root/.ssh
@@ -11,7 +12,8 @@ if [ -n "${PUBLIC_KEY:-}" ]; then
   printf '%s\n' "$PUBLIC_KEY" >> /root/.ssh/authorized_keys
   chmod 600 /root/.ssh/authorized_keys
 else
-  log "WARNING: no PUBLIC_KEY - SSH will refuse every login. Add your public key in the RunPod account settings."
+  # RunPod does not always pass the account's keys to custom templates: set PUBLIC_KEY in the template's env.
+  log "!! no PUBLIC_KEY - SSH will refuse every login. Put your public key in the template env as PUBLIC_KEY."
 fi
 /usr/sbin/sshd && log "SSH started (key login only)"
 

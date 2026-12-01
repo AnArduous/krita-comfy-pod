@@ -63,5 +63,10 @@ df -h / | tail -n 1 | awk '{print "[krita-pod] disk: " $3 " used, " $4 " free"}'
 if [ -n "${RUNPOD_PUBLIC_IP:-}" ] && [ -n "${RUNPOD_TCP_PORT_22:-}" ]; then
   log "tunnel (PowerShell): ssh -N -L 8188:127.0.0.1:8188 root@$RUNPOD_PUBLIC_IP -p $RUNPOD_TCP_PORT_22 -i \$HOME\\.ssh\\id_ed25519"
 fi
-log "KRITA_POD_READY after $(( $(date +%s) - T0 )) s - connect Krita to http://127.0.0.1:8188 through the tunnel"
-touch "$L/READY"
+PROBLEMS=$(grep -c '\] !!' "$L/startup.log")
+if [ "$PROBLEMS" -eq 0 ]; then
+  log "KRITA_POD_READY after $(( $(date +%s) - T0 )) s - connect Krita to http://127.0.0.1:8188 through the tunnel"
+  touch "$L/READY"
+else
+  log "KRITA_POD_NOT_READY after $(( $(date +%s) - T0 )) s - $PROBLEMS problem line(s) marked !! above"
+fi

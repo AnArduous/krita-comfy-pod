@@ -40,9 +40,14 @@ RUN set -eux; cd "$COMFY/custom_nodes"; \
     done; \
     cat "$COMFY/.krita-nodes-version"
 
-# The plugin's own model downloader, at the same version as the plugin.
+# The plugin's own model downloader, at the same version as the plugin. Its package refuses to import without the
+# websockets git submodule (normally bundled in the release zip), so fetch that submodule; --list proves it imports.
 RUN git clone --depth 1 --branch "v${KRITA_PLUGIN_VERSION}" https://github.com/Acly/krita-ai-diffusion /opt/krita-ai-diffusion \
- && python3 -m pip install aiohttp tqdm
+ && git -C /opt/krita-ai-diffusion submodule update --init --depth 1 ai_diffusion/websockets \
+ && python3 -m pip install aiohttp tqdm \
+ && python3 /opt/krita-ai-diffusion/scripts/download_models.py --sdxl --controlnet --upscalers --prefetch --list /tmp/list-check \
+      | tail -n 3 \
+ && rm -rf /tmp/list-check
 
 # Tools for batch scripts that run beside ComfyUI (diffusers pipelines, face/person detection, upscaling).
 RUN python3 -m pip install diffusers accelerate peft ultralytics \

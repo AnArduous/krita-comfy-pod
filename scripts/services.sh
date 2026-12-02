@@ -2,6 +2,7 @@
 # Starts ComfyUI on 127.0.0.1:8188 (reachable only through an SSH tunnel) and, at the same time, downloads:
 #   - the Krita plugin's SDXL models (ControlNets, IP-Adapter, inpaint, upscalers, preprocessors) from Hugging Face
 #   - any checkpoints listed in $CIVITAI_FILES, using $CIVITAI_TOKEN
+#   - insightface's buffalo_l face models, for the plugin's "Face" control (loaded once on the CPU as a check)
 # ComfyUI picks up new model files without a restart. Safe to run again (finished downloads are skipped).
 # On Vast.ai, run this as the instance's on-start script.
 #
@@ -22,11 +23,16 @@ T0=$(date +%s)
 CK=$COMFY/models/checkpoints
 mkdir -p "$CK" "$COMFY/models/loras"
 
-log "downloads started: plugin models + $(echo ${CIVITAI_FILES:-} | wc -w) checkpoint(s)"
-rm -f "$L/.plugin_models_ok"
+log "downloads started: plugin models + face models + $(echo ${CIVITAI_FILES:-} | wc -w) checkpoint(s)"
+rm -f "$L/.plugin_models_ok" "$L/.face_models_ok"
 ( python3 /opt/krita-ai-diffusion/scripts/download_models.py --sdxl --controlnet --upscalers --prefetch -j 8 "$COMFY" \
     && touch "$L/.plugin_models_ok" ) > "$L/plugin_models.log" 2>&1 &
 PIDS=("$!")
+# Same folder and model name the IP-Adapter node pack uses (models/insightface, buffalo_l); loading it once proves
+# the download and the CPU runtime both work.
+( python3 -c "from insightface.app import FaceAnalysis; FaceAnalysis(name='buffalo_l', root='$COMFY/models/insightface', providers=['CPUExecutionProvider']).prepare(ctx_id=-1, det_size=(640, 640))" \
+    && touch "$L/.face_models_ok" ) > "$L/face_models.log" 2>&1 &
+PIDS+=("$!")
 for spec in ${CIVITAI_FILES:-}; do
   IFS=: read -r v f name <<< "$spec"
   [ -n "${name:-}" ] || { log "!! bad CIVITAI_FILES entry '$spec' (want versionId:fileId:name)"; continue; }
@@ -47,6 +53,7 @@ grep -q "IMPORT FAILED" "$L/comfyui.log" && log "!! a node pack failed to import
 
 for p in "${PIDS[@]}"; do wait "$p"; done
 [ -f "$L/.plugin_models_ok" ] && log "plugin models: ok" || log "!! plugin models: see $L/plugin_models.log"
+[ -f "$L/.face_models_ok" ] && log "face models (insightface buffalo_l): ok" || log "!! face models: see $L/face_models.log"
 for spec in ${CIVITAI_FILES:-}; do
   name=${spec##*:}
   [ -s "$CK/$name" ] && log "checkpoint ok: $name ($(du -h "$CK/$name" | cut -f1))" || log "!! checkpoint missing: $name - see $L/civitai_${name%.*}.log"

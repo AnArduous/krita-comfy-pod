@@ -47,7 +47,7 @@ Use the image with the SSH launch mode and set the on-start script to `bash /opt
 
 ## Logs on the pod
 
-`/workspace/logs/`: `startup.log`, `comfyui.log`, `plugin_models.log`, `civitai_<name>.log`, and `READY` when done.
+`/workspace/logs/`: `startup.log`, `comfyui.log`, `plugin_models.log`, `face_models.log`, `civitai_<name>.log`, and `READY` when done.
 
 ## Updating
 

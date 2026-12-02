@@ -56,6 +56,17 @@ RUN python3 -m pip install diffusers accelerate peft ultralytics \
  && curl -fsSL -o /opt/models/face_yolov8n.pt https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8n.pt \
  && curl -fsSL -o /opt/models/RealESRGAN_x4plus.pth https://huggingface.co/lllyasviel/Annotators/resolve/main/RealESRGAN_x4plus.pth
 
+# Face tools for the plugin's "Face" control (IP-Adapter FaceID). insightface ships a pure-Python wheel since 1.0, so
+# nothing is compiled. Installed without its dependency list so it cannot add a second onnxruntime next to one the
+# image may already have; the plugin runs face analysis on the CPU, so the CPU onnxruntime is enough.
+# The buffalo_l face models are fetched at pod start (scripts/services.sh).
+ARG INSIGHTFACE_VERSION=2.1
+RUN python3 -m pip install --no-deps "insightface==${INSIGHTFACE_VERSION}" \
+ && python3 -m pip install "onnx>=1.13" scikit-image scipy tqdm requests \
+ && { python3 -c "import onnxruntime" 2> /dev/null || python3 -m pip install onnxruntime; } \
+ && mkdir -p "$COMFY/models/insightface" \
+ && python3 -c "import cv2, onnxruntime, insightface; from insightface.app import FaceAnalysis; from insightface.utils import face_align; print('insightface', insightface.__version__, 'onnxruntime', onnxruntime.__version__, 'cv2', cv2.__version__)"
+
 # Build-time checks: torch is still the image's CUDA build, and ComfyUI loads every node pack (CPU quick test).
 RUN python3 -c "import torch, sys; print('torch', torch.__version__); sys.exit(0 if '+cu' in torch.__version__ else 'torch was replaced')" \
  && cd "$COMFY" \
